@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hand Controlled Cosmos</title>
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      color: white;
+      text-align: center;
+      font-family: Arial;
+    }
+    video, canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+    #stars {
+      position: fixed;
+      top: 40%;
+      width: 100%;
+      font-size: 40px;
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>✋ Open Hand = Stars | ✊ Fist = Dark</h2>
+
+  <video id="video" autoplay playsinline></video>
+  <canvas id="canvas"></canvas>
+
+  <div id="stars">🌟 🌌 ✨ THE UNIVERSE IS ALIVE ✨ 🌌 🌟</div>
+
+  <!-- MediaPipe -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const stars = document.getElementById("stars");
+
+    canvas.width = 640;
+    canvas.height = 480;
+
+    const hands = new Hands({
+      locateFile: file =>
+        `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+
+    hands.setOptions({
+      maxNumHands: 1,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.7,
+      minTrackingConfidence: 0.7
+    });
+
+    hands.onResults(results => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (results.multiHandLandmarks) {
+        const lm = results.multiHandLandmarks[0];
+
+        // distance between thumb tip & index tip
+        const dx = lm[4].x - lm[8].x;
+        const dy = lm[4].y - lm[8].y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > 0.08) {
+          stars.style.display = "block"; // open hand
+        } else {
+          stars.style.display = "none"; // fist
+        }
+      }
+    });
+
+    const camera = new Camera(video, {
+      onFrame: async () => {
+        await hands.send({ image: video });
+      },
+      width: 640,
+      height: 480
+    });
+
+    camera.start();
+  </script>
+</body>
+</html>
